@@ -11,8 +11,7 @@ Institution: Heinrich Heine University Düsseldorf
 ## Installation
 
 ```bash
-mkdir -p hydra_plugins
-git clone https://gitlab.cs.uni-duesseldorf.de/dsml/HydraHPCLauncher.git hydra_plugins/hpc_submission_launcher
+uv add git+https://github.com/carelvniekerk/Hydra-HPC-Launcher.git
 ```
 
 ## Usage
@@ -35,20 +34,35 @@ Or to your hydra zen wrapper:
 
 Note that the default hydra launcher and sweeper are called `basic`.
 
-For each script that you want to use the launcher for, you need to add the following to the imports:
+For each script that you want to use the launcher for, you need to register the plugin.
+A good place to do this is in your package's `__init__.py` file, so that the plugin is registered whenever you import your package.
 
-```python
-from hydra_plugins import hpc_submission_launcher
-hpc_submission_launcher.register_plugin()
-```
-
-Alternatively, if you want to check if the plugin is available, you can use the following:
+Note: The `plugin_name` you pass to `register_plugin()` must match the name used in your Hydra config (e.g., `hpc_submission` in the example above).
 
 ```python
 try:
-    from hydra_plugins import hpc_submission_launcher
+    print("Registering hpc_submission_launcher hydra plugin ...")
 
-    hpc_submission_launcher.register_plugin()
-except ImportError:
-    pass
+    from hydra_hpc_launcher import HPCSubmissionConfig, HPCSubmissionLauncher, register_plugin
+    from hydra_hpc_launcher.launcher.types import Template
+
+    hpc_configuration = HPCSubmissionConfig(
+        template=Template.A100_40GB,
+        walltime="48:00:00",
+    )
+    register_plugin(
+        plugin_name="hpc_submission",
+        config=hpc_configuration,
+        launcher=HPCSubmissionLauncher,
+    )
+
+    print("hpc_submission_launcher hydra plugin registered.")
+except ImportError as e:
+    print("WARNING: hpc_submission_launcher hydra plugin not found!")
+    print(f"ImportError:\n{e}")
+    print("If you do not intend to use Hydra HPC submission features, you can safely ignore this warning.")
+except AttributeError as e:
+    print("WARNING: hpc_submission_launcher hydra plugin registration failed!")
+    print(f"AttributeError:\n{e}")
+    print("If you do not intend to use Hydra HPC submission features, you can safely ignore this warning.")
 ```
